@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>買房 vs 租房財務比較工具</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #f8fafc;
+        }
+        .card {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 5px;
+            outline: none;
+        }
+        .input-group label {
+            display: block;
+            font-size: 0.875rem;
+            color: #475569;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+        .input-control {
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+        .input-control:focus {
+            border-color: #3b82f6;
+            outline: none;
+            ring: 2px rgba(59, 130, 246, 0.2);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+<div class="max-w-6xl mx-auto">
+    <header class="mb-8 text-center">
+        <h1 class="text-3xl font-bold text-slate-800">🏠 買房 vs 租房長期財務試算</h1>
+        <p class="text-slate-500 mt-2">透過 30 年的複利與槓桿模型，評估最適合您的財務選擇</p>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- 輸入區 -->
+        <div class="lg:col-span-1">
+            <div class="card">
+                <h2 class="text-xl font-semibold mb-4 text-blue-600 border-b pb-2">購屋設定</h2>
+                <div class="space-y-4">
+                    <div class="input-group">
+                        <label>預計房價 (萬元)</label>
+                        <input type="number" id="housePrice" value="1500" class="input-control" oninput="calculate()">
+                    </div>
+                    <div class="input-group">
+                        <label>自備款比例 (%)</label>
+                        <input type="number" id="downPaymentPct" value="20" class="input-control" oninput="calculate()">
+                    </div>
+                    <div class="input-group">
+                        <label>貸款利率 (%)</label>
+                        <input type="number" id="interestRate" step="0.1" value="2.1" class="input-control" oninput="calculate()">
+                    </div>
+                    <div class="input-group">
+                        <label>預期房價年增率 (%)</label>
+                        <input type="number" id="appreciationRate" step="0.1" value="3" class="input-control" oninput="calculate()">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="text-xl font-semibold mb-4 text-orange-600 border-b pb-2">租房與投資設定</h2>
+                <div class="space-y-4">
+                    <div class="input-group">
+                        <label>目前月租金 (元)</label>
+                        <input type="number" id="monthlyRent" value="35000" class="input-control" oninput="calculate()">
+                    </div>
+                    <div class="input-group">
+                        <label>租金年漲幅 (%)</label>
+                        <input type="number" id="rentIncreaseRate" step="0.1" value="2" class="input-control" oninput="calculate()">
+                    </div>
+                    <div class="input-group">
+                        <label>不買房時，資金投資年投報率 (%)</label>
+                        <input type="number" id="investmentReturn" step="0.1" value="6" class="input-control" oninput="calculate()">
+                        <p class="text-xs text-slate-400 mt-1">假設將購屋自備款投入股市複利成長</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 結果圖表區 -->
+        <div class="lg:col-span-2">
+            <!-- 數據總結 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div class="card !mb-0 bg-blue-50 border border-blue-100">
+                    <span class="text-blue-600 font-bold block mb-1">30年後買房：</span>
+                    <div id="buyAssetFinal" class="text-2xl font-black text-blue-900">--</div>
+                    <span class="text-sm text-blue-700">房屋市值 - 剩餘貸款</span>
+                </div>
+                <div class="card !mb-0 bg-orange-50 border border-orange-100">
+                    <span class="text-orange-600 font-bold block mb-1">30年後租房：</span>
+                    <div id="rentAssetFinal" class="text-2xl font-black text-orange-900">--</div>
+                    <span class="text-sm text-orange-700">自備款投入投資複利價值</span>
+                </div>
+            </div>
+
+            <!-- 圖表 -->
+            <div class="card">
+                <h3 class="font-bold text-slate-700 mb-4">淨資產價值趨勢 (萬元)</h3>
+                <div class="h-80 relative">
+                    <canvas id="assetChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="font-bold text-slate-700 mb-4">累積支出對比 (萬元)</h3>
+                <div class="h-80 relative">
+                    <canvas id="expenseChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let assetChartInstance = null;
+    let expenseChartInstance = null;
+
+    function formatCurrency(val) {
+        return Math.round(val).toLocaleString() + ' 萬';
+    }
+
+    function calculate() {
+        // 取得輸入值
+        const housePrice = parseFloat(document.getElementById('housePrice').value) || 0;
+        const downPaymentPct = parseFloat(document.getElementById('downPaymentPct').value) || 0;
+        const interestRate = parseFloat(document.getElementById('interestRate').value) || 0;
+        const appreciationRate = parseFloat(document.getElementById('appreciationRate').value) || 0;
+        
+        const monthlyRent = (parseFloat(document.getElementById('monthlyRent').value) || 0) / 10000; // 轉萬元
+        const rentIncreaseRate = parseFloat(document.getElementById('rentIncreaseRate').value) || 0;
+        const investmentReturn = parseFloat(document.getElementById('investmentReturn').value) || 0;
+
+        // 計算初始值
+        const downPayment = housePrice * (downPaymentPct / 100);
+        const loanAmount = housePrice - downPayment;
+        const loanTerm = 30;
+        const monthlyInterest = (interestRate / 100) / 12;
+        const totalPayments = loanTerm * 12;
+
+        // 本息平均攤還計算
+        let monthlyMortgage = 0;
+        if (monthlyInterest > 0) {
+            monthlyMortgage = (loanAmount * monthlyInterest * Math.pow(1 + monthlyInterest, totalPayments)) / (Math.pow(1 + monthlyInterest, totalPayments) - 1);
+        } else {
+            monthlyMortgage = loanAmount / totalPayments;
+        }
+
+        const labels = [];
+        const buyAssetData = [];
+        const rentAssetData = [];
+        const buyExpenseData = [];
+        const rentExpenseData = [];
+
+        let currentHouseValue = housePrice;
+        let currentInvestment = downPayment;
+        let cumulativeMortgage = downPayment; // 初始投入自備款
+        let cumulativeRent = 0;
+        let currentMonthlyRent = monthlyRent;
+
+        for (let year = 0; year <= 30; year++) {
+            labels.push('第' + year + '年');
+
+            // 計算當前剩餘房貸
+            const monthsPassed = year * 12;
+            let remainingLoan = 0;
+            if (year < 30) {
+                remainingLoan = loanAmount * (Math.pow(1 + monthlyInterest, totalPayments) - Math.pow(1 + monthlyInterest, monthsPassed)) / (Math.pow(1 + monthlyInterest, totalPayments) - 1);
+            }
+
+            // 買房淨資產 (房屋市值 - 剩餘房貸)
+            const netHomeEquity = currentHouseValue - remainingLoan;
+            buyAssetData.push(netHomeEquity);
+            buyExpenseData.push(cumulativeMortgage);
+
+            // 租房投資資產 (自備款滾動複利)
+            rentAssetData.push(currentInvestment);
+            rentExpenseData.push(cumulativeRent);
+
+            // 下一年預測
+            if (year < 30) {
+                currentHouseValue *= (1 + appreciationRate / 100);
+                currentInvestment *= (1 + investmentReturn / 100);
+                cumulativeMortgage += (monthlyMortgage * 12);
+                
+                cumulativeRent += (currentMonthlyRent * 12);
+                currentMonthlyRent *= (1 + rentIncreaseRate / 100);
+            }
+        }
+
+        // 更新 UI 數據
+        document.getElementById('buyAssetFinal').innerText = formatCurrency(buyAssetData[30]);
+        document.getElementById('rentAssetFinal').innerText = formatCurrency(rentAssetData[30]);
+
+        // 渲染圖表
+        renderCharts(labels, buyAssetData, rentAssetData, buyExpenseData, rentExpenseData);
+    }
+
+    function renderCharts(labels, buyAsset, rentAsset, buyExp, rentExp) {
+        const ctx1 = document.getElementById('assetChart').getContext('2d');
+        const ctx2 = document.getElementById('expenseChart').getContext('2d');
+
+        if (assetChartInstance) assetChartInstance.destroy();
+        if (expenseChartInstance) expenseChartInstance.destroy();
+
+        assetChartInstance = new Chart(ctx1, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    { label: '買房(房屋淨值)', data: buyAsset, borderColor: '#3b82f6', backgroundColor: '#3b82f633', fill: true, tension: 0.3 },
+                    { label: '租房(自備款投資價值)', data: rentAsset, borderColor: '#f97316', backgroundColor: '#f9731633', fill: true, tension: 0.3 }
+                ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false } }
+        });
+
+        expenseChartInstance = new Chart(ctx2, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    { label: '買房總開支(本息累積)', data: buyExp, borderColor: '#ef4444', borderDash: [5, 5], tension: 0.1 },
+                    { label: '租房總開支(租金累積)', data: rentExp, borderColor: '#64748b', tension: 0.1 }
+                ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false } }
+        });
+    }
+
+    // 初始化
+    window.onload = calculate;
+</script>
+
+</body>
+</html>
